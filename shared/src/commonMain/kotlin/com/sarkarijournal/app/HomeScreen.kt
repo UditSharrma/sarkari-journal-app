@@ -26,6 +26,7 @@ fun HomeScreen(
     onFilterChange: (String) -> Unit,
     savedIds: Set<Int>,
     onBookmarkClick: (Int) -> Unit,
+    onCategoryClick: (String) -> Unit,
     onAcademyClick: () -> Unit,
     onNotificationClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -84,19 +85,12 @@ fun HomeScreen(
 
             item {
                 CategorySection(
-                    onCategoryClick = { category ->
-                        onFilterChange(
-                            if (category == "View All") {
-                                "All Updates"
-                            } else {
-                                category
-                            }
-                        )
-                    }
+                    onCategoryClick = onCategoryClick
                 )
             }
 
             item {
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -115,14 +109,14 @@ fun HomeScreen(
                         color = BrandColors.GoldText,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable {
-                            onFilterChange("All Updates")
-                            onSearchChange("")
+                            onCategoryClick("All Updates")
                         }
                     )
                 }
             }
 
             item {
+
                 UpdateFilterBar(
                     selectedFilter = selectedFilter,
                     onFilterChange = onFilterChange
@@ -132,6 +126,7 @@ fun HomeScreen(
             if (filteredUpdates.isEmpty()) {
 
                 item {
+
                     Text(
                         text = "No updates found.",
                         color = BrandColors.Gray,
@@ -203,7 +198,9 @@ private fun HomeHeader(
                 )
             }
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(
+                modifier = Modifier.width(10.dp)
+            )
 
             Column(
                 modifier = Modifier.weight(1f)
@@ -227,6 +224,7 @@ private fun HomeHeader(
                 onClick = onNotificationClick,
                 modifier = Modifier.size(40.dp)
             ) {
+
                 JournalIcon(
                     icon = SJIcon.Notification
                 )
@@ -236,13 +234,16 @@ private fun HomeHeader(
                 onClick = onProfileClick,
                 modifier = Modifier.size(40.dp)
             ) {
+
                 JournalIcon(
                     icon = SJIcon.Profile
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(
+            modifier = Modifier.height(16.dp)
+        )
 
         TextField(
             value = searchQuery,
@@ -250,18 +251,23 @@ private fun HomeHeader(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
+
             placeholder = {
+
                 Text(
                     text = "Search jobs, results and more",
                     fontSize = 13.sp
                 )
             },
+
             leadingIcon = {
+
                 JournalIcon(
                     icon = SJIcon.Search,
                     color = BrandColors.Gray
                 )
             },
+
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = BrandColors.White,
                 unfocusedContainerColor = BrandColors.White,
@@ -284,7 +290,9 @@ private fun WelcomeSection() {
             color = BrandColors.Black
         )
 
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(
+            modifier = Modifier.height(5.dp)
+        )
 
         Text(
             text = "Your destination for government job updates.",
@@ -323,7 +331,9 @@ private fun AcademyBanner(
                     color = BrandColors.Yellow
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(
+                    modifier = Modifier.height(6.dp)
+                )
 
                 Text(
                     text = "Learn smarter. Prepare better.",
@@ -331,7 +341,9 @@ private fun AcademyBanner(
                     color = BrandColors.White
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(
+                    modifier = Modifier.height(14.dp)
+                )
 
                 Button(
                     onClick = onClick,
@@ -373,7 +385,9 @@ private fun CategorySection(
             color = BrandColors.Black
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(12.dp)
+        )
 
         homeCategories.chunked(3).forEach { categories ->
 
@@ -394,7 +408,9 @@ private fun CategorySection(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(
+                modifier = Modifier.height(10.dp)
+            )
         }
     }
 }
@@ -440,7 +456,9 @@ private fun CategoryCard(
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(
+            modifier = Modifier.height(8.dp)
+        )
 
         Text(
             text = category.title,
@@ -554,7 +572,9 @@ fun UpdateCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(
+                modifier = Modifier.width(12.dp)
+            )
 
             Column(
                 modifier = Modifier.weight(1f)
@@ -567,7 +587,9 @@ fun UpdateCard(
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(
+                    modifier = Modifier.height(5.dp)
+                )
 
                 Text(
                     text = update.title,

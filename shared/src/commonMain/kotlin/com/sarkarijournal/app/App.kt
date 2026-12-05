@@ -21,12 +21,21 @@ private enum class AppScreen {
     Community,
     Notifications,
     Profile,
-    UpdateDetails
+    UpdateDetails,
+    Category,
+    AllCategories
 }
 
 @Composable
 @Preview
 fun App() {
+    App(systemBackHandler = { _, _ -> })
+}
+
+@Composable
+fun App(
+    systemBackHandler: @Composable (Boolean, () -> Unit) -> Unit
+) {
 
     SarkariJournalTheme {
 
@@ -34,8 +43,8 @@ fun App() {
             mutableStateOf(AppScreen.Home)
         }
 
-        var previousScreen by remember {
-            mutableStateOf(AppScreen.Home)
+        var backStack by remember {
+            mutableStateOf<List<AppScreen>>(emptyList())
         }
 
         var searchQuery by remember {
@@ -43,6 +52,10 @@ fun App() {
         }
 
         var selectedFilter by remember {
+            mutableStateOf("All Updates")
+        }
+
+        var selectedCategory by remember {
             mutableStateOf("All Updates")
         }
 
@@ -54,35 +67,94 @@ fun App() {
             mutableStateOf<JournalUpdate?>(null)
         }
 
+        // Forward Navigation
+
         fun navigate(screen: AppScreen) {
+
             if (currentScreen != screen) {
-                previousScreen = currentScreen
+
+                backStack = backStack + currentScreen
+
                 currentScreen = screen
             }
         }
 
+        // Back Navigation
+
         fun goBack() {
-            currentScreen = previousScreen
-            previousScreen = AppScreen.Home
+
+            if (backStack.isNotEmpty()) {
+
+                currentScreen = backStack.last()
+
+                backStack = backStack.dropLast(1)
+
+            } else {
+
+                currentScreen = AppScreen.Home
+            }
         }
+
+        // Bottom Navigation
+
+        fun navigateFromBottomBar(screen: AppScreen) {
+
+            if (screen == AppScreen.Home) {
+
+                backStack = emptyList()
+
+                currentScreen = AppScreen.Home
+
+            } else {
+
+                navigate(screen)
+            }
+        }
+
+        // System Back Button and Gesture
+
+        systemBackHandler(
+            currentScreen != AppScreen.Home
+        ) {
+            goBack()
+        }
+
+        // Category Navigation
+
+        fun openCategory(category: String) {
+
+            selectedCategory = category
+
+            navigate(AppScreen.Category)
+        }
+
+        // Bookmark Functionality
 
         fun toggleBookmark(id: Int) {
 
             savedIds = if (id in savedIds) {
+
                 savedIds - id
+
             } else {
+
                 savedIds + id
             }
         }
 
+        // Open Update Details
+
         fun openUpdate(update: JournalUpdate) {
+
             selectedUpdate = update
+
             navigate(AppScreen.UpdateDetails)
         }
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = BrandColors.Background,
+
             bottomBar = {
 
                 if (
@@ -93,11 +165,12 @@ fun App() {
                     MainBottomNavigation(
                         currentScreen = currentScreen,
                         onNavigate = { screen ->
-                            navigate(screen)
+                            navigateFromBottomBar(screen)
                         }
                     )
                 }
             }
+
         ) { innerPadding ->
 
             Box(
@@ -108,109 +181,227 @@ fun App() {
 
                 when (currentScreen) {
 
+                    // HOME SCREEN
+
                     AppScreen.Home -> {
 
                         HomeScreen(
+
                             searchQuery = searchQuery,
+
                             onSearchChange = {
                                 searchQuery = it
                             },
+
                             selectedFilter = selectedFilter,
+
                             onFilterChange = {
                                 selectedFilter = it
                             },
+
                             savedIds = savedIds,
+
                             onBookmarkClick = {
                                 toggleBookmark(it)
                             },
+
+                            onCategoryClick = { category ->
+
+                                if (
+                                    category.equals(
+                                        "View All",
+                                        ignoreCase = true
+                                    )
+                                ) {
+
+                                    navigate(
+                                        AppScreen.AllCategories
+                                    )
+
+                                } else {
+
+                                    openCategory(category)
+                                }
+                            },
+
                             onAcademyClick = {
                                 navigate(AppScreen.Academy)
                             },
+
                             onNotificationClick = {
-                                navigate(AppScreen.Notifications)
+                                navigate(
+                                    AppScreen.Notifications
+                                )
                             },
+
                             onProfileClick = {
                                 navigate(AppScreen.Profile)
                             },
+
                             onUpdateClick = {
                                 openUpdate(it)
                             }
                         )
                     }
+
+                    // ALL CATEGORIES SCREEN
+
+                    AppScreen.AllCategories -> {
+
+                        AllCategoriesScreen(
+
+                            onCategoryClick = { category ->
+
+                                openCategory(category)
+                            },
+
+                            onBack = {
+                                goBack()
+                            }
+                        )
+                    }
+
+                    // CATEGORY SCREEN
+
+                    AppScreen.Category -> {
+
+                        CategoryScreen(
+
+                            category = selectedCategory,
+
+                            savedIds = savedIds,
+
+                            onBookmarkClick = {
+                                toggleBookmark(it)
+                            },
+
+                            onUpdateClick = {
+                                openUpdate(it)
+                            },
+
+                            onNotificationClick = {
+                                navigate(
+                                    AppScreen.Notifications
+                                )
+                            },
+
+                            onBack = {
+                                goBack()
+                            }
+                        )
+                    }
+
+                    // SJ ACADEMY SCREEN
 
                     AppScreen.Academy -> {
 
                         SectionPlaceholder(
+
                             title = "SJ Academy",
-                            description = "Academy interface coming soon.",
+
+                            description =
+                                "Academy interface coming soon.",
+
                             icon = SJIcon.Academy,
+
                             onBack = {
                                 goBack()
                             }
                         )
                     }
+
+                    // SAVED UPDATES SCREEN
 
                     AppScreen.Saved -> {
 
                         SavedScreen(
+
                             savedIds = savedIds,
+
                             onBookmarkClick = {
                                 toggleBookmark(it)
                             },
+
                             onUpdateClick = {
                                 openUpdate(it)
                             },
+
                             onBack = {
-                                navigate(AppScreen.Home)
+                                goBack()
                             }
                         )
                     }
+
+                    // COMMUNITY SCREEN
 
                     AppScreen.Community -> {
 
                         SectionPlaceholder(
+
                             title = "Community",
-                            description = "Community interface coming soon.",
+
+                            description =
+                                "Community interface coming soon.",
+
                             icon = SJIcon.Community,
+
                             onBack = {
                                 goBack()
                             }
                         )
                     }
+
+                    // NOTIFICATIONS SCREEN
 
                     AppScreen.Notifications -> {
 
                         SectionPlaceholder(
+
                             title = "Notifications",
-                            description = "You have no new notifications.",
+
+                            description =
+                                "You have no new notifications.",
+
                             icon = SJIcon.Notification,
+
                             onBack = {
                                 goBack()
                             }
                         )
                     }
+
+                    // PROFILE SCREEN
+
+
+
+
+// PROFILE SCREEN
 
                     AppScreen.Profile -> {
-
-                        SectionPlaceholder(
-                            title = "Profile",
-                            description = "Account features coming soon.",
-                            icon = SJIcon.Profile,
+                        ProfileScreen(
                             onBack = {
                                 goBack()
                             }
                         )
                     }
+
+
+
+                    // UPDATE DETAILS SCREEN
 
                     AppScreen.UpdateDetails -> {
 
                         SectionPlaceholder(
+
                             title = selectedUpdate?.category
                                 ?: "Update Details",
+
                             description = selectedUpdate?.title
                                 ?: "Update unavailable.",
+
                             icon = selectedUpdate?.icon
                                 ?: SJIcon.Book,
+
                             onBack = {
                                 goBack()
                             }
@@ -222,28 +413,37 @@ fun App() {
     }
 }
 
+// BOTTOM NAVIGATION
+
 @Composable
 private fun MainBottomNavigation(
+
     currentScreen: AppScreen,
+
     onNavigate: (AppScreen) -> Unit
+
 ) {
 
     val tabs = listOf(
+
         Triple(
             AppScreen.Home,
             "Home",
             SJIcon.Home
         ),
+
         Triple(
             AppScreen.Academy,
             "Academy",
             SJIcon.Academy
         ),
+
         Triple(
             AppScreen.Saved,
             "Saved",
             SJIcon.Bookmark
         ),
+
         Triple(
             AppScreen.Community,
             "Community",
@@ -252,57 +452,87 @@ private fun MainBottomNavigation(
     )
 
     NavigationBar(
+
         containerColor = BrandColors.White,
+
         tonalElevation = 0.dp
+
     ) {
 
         tabs.forEach { tab ->
 
             val screen = tab.first
+
             val label = tab.second
+
             val icon = tab.third
 
             NavigationBarItem(
+
                 selected = currentScreen == screen,
+
                 onClick = {
                     onNavigate(screen)
                 },
+
                 icon = {
+
                     JournalIcon(
                         icon = icon,
                         size = 23.dp
                     )
                 },
+
                 label = {
+
                     Text(
                         text = label,
                         fontSize = 11.sp
                     )
                 },
+
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = BrandColors.Black,
-                    selectedTextColor = BrandColors.Black,
-                    indicatorColor = BrandColors.LightYellow,
-                    unselectedIconColor = BrandColors.Gray,
-                    unselectedTextColor = BrandColors.Gray
+
+                    selectedIconColor =
+                        BrandColors.Black,
+
+                    selectedTextColor =
+                        BrandColors.Black,
+
+                    indicatorColor =
+                        BrandColors.LightYellow,
+
+                    unselectedIconColor =
+                        BrandColors.Gray,
+
+                    unselectedTextColor =
+                        BrandColors.Gray
                 )
             )
         }
     }
 }
 
+// COMMON SECTION HEADER
+
 @Composable
 private fun SectionHeader(
+
     title: String,
+
     onBack: () -> Unit
+
 ) {
 
     Row(
+
         modifier = Modifier
             .fillMaxWidth()
             .background(BrandColors.Yellow)
             .padding(10.dp),
+
         verticalAlignment = Alignment.CenterVertically
+
     ) {
 
         IconButton(
@@ -315,65 +545,101 @@ private fun SectionHeader(
         }
 
         Text(
+
             text = title,
+
             fontSize = 20.sp,
+
             fontWeight = FontWeight.Bold,
+
             color = BrandColors.Black
         )
     }
 }
 
+// PLACEHOLDER SCREEN
+
 @Composable
 private fun SectionPlaceholder(
+
     title: String,
+
     description: String,
+
     icon: SJIcon,
+
     onBack: () -> Unit
+
 ) {
 
     Column(
+
         modifier = Modifier
             .fillMaxSize()
             .background(BrandColors.Background)
+
     ) {
 
         SectionHeader(
+
             title = title,
+
             onBack = onBack
         )
 
         Box(
+
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
+
             contentAlignment = Alignment.Center
+
         ) {
 
             Column(
+
                 modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+
+                horizontalAlignment =
+                    Alignment.CenterHorizontally
+
             ) {
 
                 JournalIcon(
+
                     icon = icon,
+
                     color = BrandColors.GoldText,
+
                     size = 64.dp
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(
+                    modifier = Modifier.height(20.dp)
+                )
 
                 Text(
+
                     text = title,
+
                     fontSize = 24.sp,
+
                     fontWeight = FontWeight.Bold,
+
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(
+                    modifier = Modifier.height(10.dp)
+                )
 
                 Text(
+
                     text = description,
+
                     color = BrandColors.Gray,
+
                     textAlign = TextAlign.Center
                 )
             }
@@ -381,62 +647,97 @@ private fun SectionPlaceholder(
     }
 }
 
+// SAVED UPDATES SCREEN
+
 @Composable
 private fun SavedScreen(
+
     savedIds: Set<Int>,
+
     onBookmarkClick: (Int) -> Unit,
+
     onUpdateClick: (JournalUpdate) -> Unit,
+
     onBack: () -> Unit
+
 ) {
 
     val savedUpdates = sampleUpdates.filter {
+
         it.id in savedIds
     }
 
     Column(
+
         modifier = Modifier
             .fillMaxSize()
             .background(BrandColors.Background)
+
     ) {
 
         SectionHeader(
+
             title = "Saved Updates",
+
             onBack = onBack
         )
 
         if (savedUpdates.isEmpty()) {
 
             Box(
+
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
+
                 contentAlignment = Alignment.Center
+
             ) {
 
                 Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+
+                    horizontalAlignment =
+                        Alignment.CenterHorizontally,
+
                     modifier = Modifier.padding(24.dp)
+
                 ) {
 
                     JournalIcon(
+
                         icon = SJIcon.Bookmark,
+
                         color = BrandColors.Gray,
+
                         size = 56.dp
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = "No saved updates",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                    Spacer(
+                        modifier = Modifier.height(16.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+
+                        text = "No saved updates",
+
+                        fontSize = 20.sp,
+
+                        fontWeight = FontWeight.Bold,
+
+                        color = BrandColors.Black
+                    )
+
+                    Spacer(
+                        modifier = Modifier.height(8.dp)
+                    )
 
                     Text(
-                        text = "Bookmark updates to find them here.",
+
+                        text =
+                            "Bookmark updates to find them here.",
+
                         color = BrandColors.Gray,
+
                         textAlign = TextAlign.Center
                     )
                 }
@@ -445,25 +746,39 @@ private fun SavedScreen(
         } else {
 
             LazyColumn(
+
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
+
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+
+                verticalArrangement =
+                    Arrangement.spacedBy(12.dp)
+
             ) {
 
                 items(
+
                     items = savedUpdates,
+
                     key = { update -> update.id }
+
                 ) { update ->
 
                     UpdateCard(
+
                         update = update,
+
                         isSaved = true,
+
                         onBookmarkClick = {
+
                             onBookmarkClick(update.id)
                         },
+
                         onClick = {
+
                             onUpdateClick(update)
                         }
                     )
