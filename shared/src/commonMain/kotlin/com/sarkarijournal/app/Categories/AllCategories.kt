@@ -1,5 +1,4 @@
-
-package com.sarkarijournal.app
+package com.sarkarijournal.app.Categories
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,15 +18,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 
+import com.sarkarijournal.app.BrandColors
+import com.sarkarijournal.app.JournalIcon
+import com.sarkarijournal.app.SJIcon
+import com.sarkarijournal.app.SarkariJournalTheme
+import com.sarkarijournal.app.homeCategories
+
 @Composable
 fun AllCategoriesScreen(
     onCategoryClick: (String) -> Unit,
     onBack: () -> Unit
 ) {
+
     val categories = (
             homeCategories
                 .filterNot {
-                    it.title.equals("View All", ignoreCase = true)
+                    it.title.equals(
+                        "View All",
+                        ignoreCase = true
+                    )
                 }
                 .map {
                     it.title to it.icon
@@ -38,13 +47,17 @@ fun AllCategoriesScreen(
                         "Certificate / Diploma Courses" to SJIcon.Academy,
                         "Learn & Read" to SJIcon.Book
                     )
-            ).distinctBy { it.first.lowercase() }
+            ).distinctBy {
+            it.first.lowercase()
+        }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(BrandColors.Background)
     ) {
+
+        // Header
 
         Row(
             modifier = Modifier
@@ -57,6 +70,7 @@ fun AllCategoriesScreen(
             IconButton(
                 onClick = onBack
             ) {
+
                 JournalIcon(
                     icon = SJIcon.Back
                 )
@@ -69,6 +83,8 @@ fun AllCategoriesScreen(
                 color = BrandColors.Black
             )
         }
+
+        // Section Heading
 
         Column(
             modifier = Modifier.padding(16.dp)
@@ -91,6 +107,8 @@ fun AllCategoriesScreen(
                 color = BrandColors.Gray
             )
         }
+
+        // Categories Grid
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
@@ -120,6 +138,8 @@ fun AllCategoriesScreen(
         }
     }
 }
+
+// Individual Category Card
 
 @Composable
 private fun AllCategoryCard(
@@ -178,6 +198,8 @@ private fun AllCategoryCard(
         )
     }
 }
+
+// Independent Screen Preview
 
 @Preview
 @Composable

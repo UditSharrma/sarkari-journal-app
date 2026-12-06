@@ -11,79 +11,277 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ProfileScreen(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(BrandColors.Background)) {
+fun ProfileScreen(
+    onBack: () -> Unit,
+    onLogout: () -> Unit
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BrandColors.Background)
+    ) {
+
+        // Profile Header
+
         Row(
-            Modifier.fillMaxWidth().background(BrandColors.Yellow).padding(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(BrandColors.Yellow)
+                .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) { JournalIcon(icon = SJIcon.Back) }
-            Text("Profile", fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                color = BrandColors.Black)
+
+            IconButton(
+                onClick = onBack
+            ) {
+
+                JournalIcon(
+                    icon = SJIcon.Back
+                )
+            }
+
+            Text(
+                text = "Profile",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = BrandColors.Black
+            )
         }
+
+        // Profile Content
+
         Column(
-            Modifier.weight(1f).fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(16.dp)
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
         ) {
+
+            // Profile Information Card
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = BrandColors.White)
+                colors = CardDefaults.cardColors(
+                    containerColor = BrandColors.White
+                )
             ) {
+
                 Column(
-                    Modifier.fillMaxWidth().padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    horizontalAlignment =
+                        Alignment.CenterHorizontally
                 ) {
+
                     Box(
-                        Modifier.size(84.dp).background(BrandColors.LightYellow, CircleShape),
+                        modifier = Modifier
+                            .size(84.dp)
+                            .background(
+                                BrandColors.LightYellow,
+                                CircleShape
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
-                        JournalIcon(icon = SJIcon.Profile, color = BrandColors.GoldText, size = 42.dp)
+
+                        JournalIcon(
+                            icon = SJIcon.Profile,
+                            color = BrandColors.GoldText,
+                            size = 42.dp
+                        )
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Text("Your Profile", fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                        color = BrandColors.Black)
-                    Text("Account details coming soon", fontSize = 13.sp, color = BrandColors.Gray)
+
+                    Spacer(
+                        modifier = Modifier.height(14.dp)
+                    )
+
+                    Text(
+                        text = "Your Profile",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrandColors.Black
+                    )
+
+                    Text(
+                        text = "Account details coming soon",
+                        fontSize = 13.sp,
+                        color = BrandColors.Gray
+                    )
                 }
             }
-            Spacer(Modifier.height(24.dp))
-            ProfileGroup("ACCOUNT", listOf("Edit Profile", "Exam Interests"))
-            Spacer(Modifier.height(20.dp))
-            ProfileGroup("PREFERENCES", listOf("Notification Preferences", "Language Settings"))
-            Spacer(Modifier.height(20.dp))
-            ProfileGroup("SUPPORT & INFORMATION", listOf("Help & Support", "Privacy Policy", "Terms & Conditions"))
-            Spacer(Modifier.height(24.dp))
-            OutlinedButton(onClick = {}, enabled = false,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(12.dp)) { Text("Logout") }
-            Spacer(Modifier.height(16.dp))
-            Text("Sarkari Journal", Modifier.align(Alignment.CenterHorizontally),
-                fontSize = 13.sp, color = BrandColors.Gray)
+
+            Spacer(
+                modifier = Modifier.height(24.dp)
+            )
+
+            // Account Settings
+
+            ProfileGroup(
+                title = "ACCOUNT",
+                options = listOf(
+                    "Edit Profile",
+                    "Exam Interests"
+                )
+            )
+
+            Spacer(
+                modifier = Modifier.height(20.dp)
+            )
+
+            // Preferences
+
+            ProfileGroup(
+                title = "PREFERENCES",
+                options = listOf(
+                    "Notification Preferences",
+                    "Language Settings"
+                )
+            )
+
+            Spacer(
+                modifier = Modifier.height(20.dp)
+            )
+
+            // Support and Information
+
+            ProfileGroup(
+                title = "SUPPORT & INFORMATION",
+                options = listOf(
+                    "Help & Support",
+                    "Privacy Policy",
+                    "Terms & Conditions"
+                )
+            )
+
+            Spacer(
+                modifier = Modifier.height(24.dp)
+            )
+
+            // Logout Button
+
+            OutlinedButton(
+                onClick = onLogout,
+
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+
+                shape = RoundedCornerShape(12.dp)
+            ) {
+
+                Text(
+                    text = "Logout"
+                )
+            }
+
+            Spacer(
+                modifier = Modifier.height(16.dp)
+            )
+
+            Text(
+                text = "Sarkari Journal",
+                modifier = Modifier.align(
+                    Alignment.CenterHorizontally
+                ),
+                fontSize = 13.sp,
+                color = BrandColors.Gray
+            )
         }
     }
 }
 
+// Profile Settings Group
+
 @Composable
-private fun ProfileGroup(title: String, options: List<String>) {
-    Text(title, Modifier.padding(start = 4.dp, bottom = 10.dp),
-        fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BrandColors.Gray)
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = BrandColors.White)) {
+private fun ProfileGroup(
+    title: String,
+    options: List<String>
+) {
+
+    Text(
+        text = title,
+
+        modifier = Modifier.padding(
+            start = 4.dp,
+            bottom = 10.dp
+        ),
+
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = BrandColors.Gray
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+
+        shape = RoundedCornerShape(14.dp),
+
+        colors = CardDefaults.cardColors(
+            containerColor = BrandColors.White
+        )
+    ) {
+
         Column {
+
             options.forEachIndexed { index, option ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(option, Modifier.weight(1f), fontSize = 15.sp, color = BrandColors.Black)
-                    Text("›", fontSize = 24.sp, color = BrandColors.Gray)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 58.dp)
+                        .padding(16.dp),
+
+                    verticalAlignment =
+                        Alignment.CenterVertically
+                ) {
+
+                    Text(
+                        text = option,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 15.sp,
+                        color = BrandColors.Black
+                    )
+
+                    Text(
+                        text = "›",
+                        fontSize = 24.sp,
+                        color = BrandColors.Gray
+                    )
                 }
+
                 if (index < options.lastIndex) {
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = BrandColors.Background)
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(
+                            horizontal = 16.dp
+                        ),
+                        color = BrandColors.Background
+                    )
                 }
             }
         }
+    }
+}
+
+// Independent Profile Screen Preview
+
+@Preview
+@Composable
+fun ProfileScreenPreview() {
+
+    SarkariJournalTheme {
+
+        ProfileScreen(
+            onBack = {},
+            onLogout = {}
+        )
     }
 }

@@ -1,4 +1,4 @@
-package com.sarkarijournal.app
+package com.sarkarijournal.app.Categories
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,6 +14,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
+
+import com.sarkarijournal.app.BrandColors
+import com.sarkarijournal.app.JournalIcon
+import com.sarkarijournal.app.SJIcon
+import com.sarkarijournal.app.JournalUpdate
+import com.sarkarijournal.app.UpdateCard
+import com.sarkarijournal.app.sampleUpdates
+import com.sarkarijournal.app.SarkariJournalTheme
 
 @Composable
 fun CategoryScreen(
@@ -167,6 +175,8 @@ fun CategoryScreen(
     }
 }
 
+// Category Header
+
 @Composable
 private fun CategoryHeader(
     title: String,
@@ -252,6 +262,8 @@ private fun CategoryHeader(
     }
 }
 
+// Empty State
+
 @Composable
 private fun CategoryEmptyState(
     searchQuery: String
@@ -298,25 +310,35 @@ private fun CategoryEmptyState(
     }
 }
 
+// Category Heading
+
 private fun getCategoryHeading(
     category: String
 ): String {
 
     return when (category) {
 
-        "Latest Jobs" -> "Latest Government Jobs"
+        "Latest Jobs" ->
+            "Latest Government Jobs"
 
-        "Admit Card" -> "Latest Admit Cards"
+        "Admit Card" ->
+            "Latest Admit Cards"
 
-        "Results" -> "Latest Examination Results"
+        "Results" ->
+            "Latest Examination Results"
 
-        "Answer Key" -> "Latest Answer Keys"
+        "Answer Key" ->
+            "Latest Answer Keys"
 
-        "Syllabus" -> "Latest Examination Syllabus"
+        "Syllabus" ->
+            "Latest Examination Syllabus"
 
-        else -> "All Sarkari Updates"
+        else ->
+            "All Sarkari Updates"
     }
 }
+
+// Category Description
 
 private fun getCategoryDescription(
     category: String
@@ -343,10 +365,15 @@ private fun getCategoryDescription(
             "Stay updated with the latest government exam information."
     }
 }
+
+// Independent Preview
+
 @Preview
 @Composable
 fun CategoryScreenPreview() {
+
     SarkariJournalTheme {
+
         CategoryScreen(
             category = "Latest Jobs",
             savedIds = emptySet(),
