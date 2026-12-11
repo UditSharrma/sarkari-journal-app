@@ -17,6 +17,11 @@ import androidx.compose.ui.unit.sp
 import com.sarkarijournal.app.Categories.AllCategoriesScreen
 import com.sarkarijournal.app.Categories.CategoryScreen
 
+// DEVELOPMENT CONFIGURATION
+// Set to false before production release.
+
+private const val SKIP_AUTHENTICATION_FOR_DEVELOPMENT = true
+
 // APPLICATION SCREENS
 
 private enum class AppScreen {
@@ -63,8 +68,12 @@ fun App(
         }
 
         // Authentication Navigation
+        // Temporarily bypass authentication during development.
 
-        if (!isDemoLoggedIn) {
+        if (
+            !SKIP_AUTHENTICATION_FOR_DEVELOPMENT &&
+            !isDemoLoggedIn
+        ) {
 
             AuthenticationFlow(
 

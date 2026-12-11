@@ -6,7 +6,6 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
 }
-
 kotlin {
     listOf(
         iosArm64(),
@@ -54,8 +53,6 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
-
-
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -65,7 +62,6 @@ kotlin {
         }
     }
 }
-
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
 }
