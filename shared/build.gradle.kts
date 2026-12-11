@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
 }
+
 kotlin {
     listOf(
         iosArm64(),
@@ -16,34 +17,55 @@ kotlin {
             isStatic = true
         }
     }
+
     android {
         namespace = "com.sarkarijournal.app.shared"
+
         compileSdk {
-            version = release(libs.versions.android.compileSdk.get().toInt()) {
-                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            version = release(
+                libs.versions.android.compileSdk.get().toInt()
+            ) {
+                minorApiLevel =
+                    libs.versions.android.compileSdkMinor.get().toInt()
             }
         }
+
         minSdk = libs.versions.android.minSdk.get().toInt()
+
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
         }
+
         androidResources {
             enable = true
         }
+
         withHostTest {
             isIncludeAndroidResources = true
         }
+
         withDeviceTestBuilder {
             sourceSetTreeName = "test"
         }.configure {
-            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            instrumentationRunner =
+                "androidx.test.runner.AndroidJUnitRunner"
         }
     }
+
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+
+            // Android networking engine
+            implementation(libs.ktor.client.android)
         }
+
+        iosMain.dependencies {
+            // iOS networking engine
+            implementation(libs.ktor.client.darwin)
+        }
+
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -53,15 +75,23 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+
+            // Shared networking dependencies
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
         }
+
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
         }
     }
 }
+
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
 }
