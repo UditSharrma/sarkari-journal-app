@@ -80,6 +80,13 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
+
+            implementation("com.fleeksoft.ksoup:ksoup:0.2.6")
+
+            implementation("io.coil-kt.coil3:coil-compose:3.3.0")
+
+            implementation("io.coil-kt.coil3:coil-network-ktor3:3.3.0")
+
         }
 
         commonTest.dependencies {
@@ -91,7 +98,6 @@ kotlin {
         }
     }
 }
-
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
 }

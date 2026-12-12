@@ -1,153 +1,340 @@
 
 package com.sarkarijournal.app
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+
+import com.fleeksoft.ksoup.nodes.Element
+
+import com.sarkarijournal.app.article.*
+
+import com.sarkarijournal.app.com.sarkarijournal.app.network.ApiResult
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+// ARTICLE UI STATE
+
+private sealed interface ArticleState {
+
+    data object Loading : ArticleState
+
+    data class Ready(
+        val body: Element
+    ) : ArticleState
+
+    data class Failed(
+        val message: String
+    ) : ArticleState
+}
+
+// POST DETAILS SCREEN
 
 @Composable
 fun PostDetailsScreen(
+
     update: JournalUpdate?,
+
     isSaved: Boolean,
+
     onBookmarkClick: () -> Unit,
+
     onBack: () -> Unit
+
 ) {
 
-    val uriHandler = LocalUriHandler.current
+    // Handle unavailable post
 
-    var linkError by remember(update?.id) {
+    if (update == null) {
+
+        Column(
+
+            Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+
+            TextButton(
+                onClick = onBack
+            ) {
+
+                Text("Back")
+            }
+
+            Text("Post unavailable.")
+        }
+
+        return
+    }
+
+    val uri = LocalUriHandler.current
+
+    // Retry state
+
+    var retry by remember(update.id) {
+
+        mutableIntStateOf(0)
+    }
+
+    // Article state
+
+    var state by remember(
+        update.id,
+        retry
+    ) {
+
+        mutableStateOf<ArticleState>(
+            ArticleState.Loading
+        )
+    }
+
+    var linkError by remember(update.id) {
+
         mutableStateOf(false)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BrandColors.Background)
+    // Fetch article when the screen opens
+
+    LaunchedEffect(
+        update.id,
+        retry
     ) {
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(BrandColors.Yellow)
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        state = ArticleState.Loading
 
-            IconButton(onClick = onBack) {
+        state = try {
 
-                JournalIcon(SJIcon.Back)
-            }
+            when (
 
-            Text(
-                text = "Update Details",
-                modifier = Modifier.weight(1f),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = BrandColors.Black
-            )
+                val result =
+                    ArticleRepository.fetch(update.id)
+            ) {
 
-            if (update != null) {
+                is ApiResult.Success -> {
 
-                IconButton(onClick = onBookmarkClick) {
+                    ArticleState.Ready(
 
-                    JournalIcon(
-                        SJIcon.Bookmark,
-                        filled = isSaved
+                        withContext(
+                            Dispatchers.Default
+                        ) {
+
+                            parseArticle(
+
+                                result.data,
+
+                                update.link
+                            )
+                        }
+                    )
+                }
+
+                is ApiResult.Error -> {
+
+                    ArticleState.Failed(
+                        result.message
                     )
                 }
             }
-        }
 
-        Column(
+        } catch (e: CancellationException) {
+
+            throw e
+
+        } catch (e: Exception) {
+
+            ArticleState.Failed(
+                "Unable to display this article."
+            )
+        }
+    }
+
+    // MAIN SCREEN LAYOUT
+
+    Column(
+        Modifier.fillMaxSize()
+    ) {
+
+        // Header
+
+        Row(
+
             modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement =
-                Arrangement.spacedBy(16.dp)
+
+                .fillMaxWidth()
+
+                .padding(horizontal = 8.dp),
+
+            horizontalArrangement =
+                Arrangement.SpaceBetween
         ) {
 
-            if (update == null) {
+            TextButton(
+                onClick = onBack
+            ) {
 
-                Text("Update unavailable.")
+                Text("Back")
+            }
 
-            } else {
+            TextButton(
+                onClick = onBookmarkClick
+            ) {
 
                 Text(
-                    text = update.category,
-                    color = BrandColors.GoldText
+
+                    if (isSaved) {
+
+                        "Saved"
+
+                    } else {
+
+                        "Save"
+                    }
                 )
+            }
+        }
+
+        HorizontalDivider()
+
+        // Scrollable article content
+
+        key(update.id) {
+
+            Column(
+
+                modifier = Modifier
+
+                    .weight(1f)
+
+                    .fillMaxWidth()
+
+                    .verticalScroll(
+                        rememberScrollState()
+                    )
+
+                    .padding(16.dp),
+
+                verticalArrangement =
+                    Arrangement.spacedBy(12.dp)
+            ) {
+
+                // Article title
 
                 Text(
+
                     text = update.title,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = BrandColors.Black
+
+                    style = MaterialTheme
+                        .typography
+                        .headlineSmall
                 )
+
+                // Published date
 
                 if (update.date.isNotBlank()) {
 
                     Text(
-                        text = update.date.substringBefore('T'),
-                        color = BrandColors.Gray
+
+                        text = update.date,
+
+                        style = MaterialTheme
+                            .typography
+                            .bodySmall
                     )
                 }
 
-                if (update.excerpt.isNotBlank()) {
+                // Article content state
 
-                    Text(
-                        text = update.excerpt,
-                        color = BrandColors.Black
-                    )
-                }
+                when (val current = state) {
 
-                Text(
-                    "Visit the website for complete information and official links."
-                )
+                    ArticleState.Loading -> {
 
-                Button(
-                    onClick = {
+                        CircularProgressIndicator()
 
-                        try {
+                        Text("Loading article…")
+                    }
 
-                            uriHandler.openUri(update.link)
+                    is ArticleState.Ready -> {
 
-                            linkError = false
+                        ArticleRenderer(
+                            current.body
+                        )
+                    }
 
-                        } catch (exception: Exception) {
+                    is ArticleState.Failed -> {
 
-                            linkError = true
+                        Text(
+
+                            text = current.message,
+
+                            color = MaterialTheme
+                                .colorScheme
+                                .error
+                        )
+
+                        if (
+                            update.excerpt.isNotBlank()
+                        ) {
+
+                            Text(update.excerpt)
                         }
-                    },
 
-                    enabled = update.link.startsWith(
+                        Button(
+
+                            onClick = {
+
+                                retry++
+                            }
+                        ) {
+
+                            Text("Retry")
+                        }
+                    }
+                }
+
+                // Original website fallback
+
+                if (
+
+                    update.link.startsWith(
+
                         "https://",
+
                         ignoreCase = true
-                    ),
-
-                    modifier = Modifier.fillMaxWidth(),
-
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = BrandColors.Yellow,
-                        contentColor = BrandColors.Black
                     )
                 ) {
 
-                    Text("Read full update")
-                }
+                    OutlinedButton(
 
-                if (linkError) {
+                        onClick = {
 
-                    Text("Unable to open the link.")
+                            linkError = runCatching {
+
+                                uri.openUri(
+                                    update.link
+                                )
+
+                            }.isFailure
+                        }
+                    ) {
+
+                        Text("Open original post")
+                    }
+
+                    if (linkError) {
+
+                        Text(
+                            "Could not open the link."
+                        )
+                    }
                 }
             }
         }
