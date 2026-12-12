@@ -1,4 +1,4 @@
-package com.sarkarijournal.app.Categories
+package com.sarkarijournal.app.categories
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

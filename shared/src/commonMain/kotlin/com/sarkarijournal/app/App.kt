@@ -1,3 +1,4 @@
+
 package com.sarkarijournal.app
 
 import androidx.compose.foundation.background
@@ -8,21 +9,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-import com.sarkarijournal.app.Categories.AllCategoriesScreen
-import com.sarkarijournal.app.Categories.CategoryScreen
+import com.sarkarijournal.app.categories.AllCategoriesScreen
+import com.sarkarijournal.app.categories.CategoryScreen
+import com.sarkarijournal.app.com.sarkarijournal.app.network.WordPressRepository
 
 // DEVELOPMENT CONFIGURATION
-// Set to false before production release.
 
 private const val SKIP_AUTHENTICATION_FOR_DEVELOPMENT = true
-
-// APPLICATION SCREENS
 
 private enum class AppScreen {
     Home,
@@ -47,7 +47,7 @@ fun App() {
     )
 }
 
-// MAIN APPLICATION ENTRY POINT
+// APPLICATION ENTRY POINT
 
 @Composable
 fun App(
@@ -56,9 +56,6 @@ fun App(
 
     SarkariJournalTheme {
 
-        // Temporary Authentication State
-        // Development prototype only.
-
         var isDemoLoggedIn by remember {
             mutableStateOf(false)
         }
@@ -66,9 +63,6 @@ fun App(
         var registeredMobileNumbers by remember {
             mutableStateOf<Set<String>>(emptySet())
         }
-
-        // Authentication Navigation
-        // Temporarily bypass authentication during development.
 
         if (
             !SKIP_AUTHENTICATION_FOR_DEVELOPMENT &&
@@ -97,8 +91,6 @@ fun App(
             )
 
         } else {
-
-            // Main Application Navigation
 
             MainAppContent(
 
@@ -141,12 +133,79 @@ private fun MainAppContent(
         mutableStateOf("All Updates")
     }
 
-    var savedIds by remember {
-        mutableStateOf<Set<Int>>(emptySet())
+    var categorySearch by remember {
+        mutableStateOf("")
     }
+
+    // Stage 3 repository and state management
+
+    val scope = rememberCoroutineScope()
+
+    val repository = remember {
+        WordPressRepository()
+    }
+
+    val homeFeed = remember(scope, repository) {
+        JournalViewModel(scope, repository)
+    }
+
+    val categoryFeed = remember(scope, repository) {
+        JournalViewModel(scope, repository)
+    }
+
+    val homeState by homeFeed.state.collectAsState()
+
+    val categoryState by categoryFeed.state.collectAsState()
+
+    // Session-based bookmarks
+
+    var savedPosts by remember {
+        mutableStateOf<Map<Int, JournalUpdate>>(emptyMap())
+    }
+
+    val savedIds = savedPosts.keys
 
     var selectedUpdate by remember {
         mutableStateOf<JournalUpdate?>(null)
+    }
+
+    val isPreview = LocalInspectionMode.current
+
+    // Connect active screen to WordPress data
+
+    LaunchedEffect(
+        isPreview,
+        currentScreen,
+        selectedFilter,
+        searchQuery,
+        selectedCategory,
+        categorySearch
+    ) {
+
+        if (isPreview) {
+            return@LaunchedEffect
+        }
+
+        when (currentScreen) {
+
+            AppScreen.Home -> {
+
+                homeFeed.select(
+                    selectedFilter,
+                    searchQuery
+                )
+            }
+
+            AppScreen.Category -> {
+
+                categoryFeed.select(
+                    selectedCategory,
+                    categorySearch
+                )
+            }
+
+            else -> Unit
+        }
     }
 
     // Forward Navigation
@@ -193,7 +252,7 @@ private fun MainAppContent(
         }
     }
 
-    // System Back Button and Gesture
+    // System Back Button
 
     systemBackHandler(
         currentScreen != AppScreen.Home
@@ -206,22 +265,47 @@ private fun MainAppContent(
 
     fun openCategory(category: String) {
 
+        categorySearch = ""
+
         selectedCategory = category
 
         navigate(AppScreen.Category)
     }
 
-    // Bookmark Functionality
+    // Bookmark Management
 
     fun toggleBookmark(id: Int) {
 
-        savedIds = if (id in savedIds) {
+        if (id in savedPosts) {
 
-            savedIds - id
+            savedPosts = savedPosts - id
 
         } else {
 
-            savedIds + id
+            val post = selectedUpdate?.takeIf {
+
+                it.id == id &&
+                        currentScreen == AppScreen.UpdateDetails
+
+            } ?: (
+
+                    if (currentScreen == AppScreen.Category) {
+
+                        categoryState.updates
+
+                    } else {
+
+                        homeState.updates
+                    }
+
+                    ).firstOrNull {
+                    it.id == id
+                }
+
+            if (post != null) {
+
+                savedPosts = savedPosts + (id to post)
+            }
         }
     }
 
@@ -234,9 +318,10 @@ private fun MainAppContent(
         navigate(AppScreen.UpdateDetails)
     }
 
-    // Main Application Layout
+    // MAIN APPLICATION LAYOUT
 
     Scaffold(
+
         modifier = Modifier.fillMaxSize(),
 
         containerColor = BrandColors.Background,
@@ -276,21 +361,35 @@ private fun MainAppContent(
 
                     HomeScreen(
 
+                        feedState = homeState.forQuery(
+                            selectedFilter,
+                            searchQuery
+                        ),
+
+                        onRefresh = homeFeed::refresh,
+
+                        onLoadMore = homeFeed::loadMore,
+
+                        onRetry = homeFeed::retry,
+
                         searchQuery = searchQuery,
 
                         onSearchChange = {
+
                             searchQuery = it
                         },
 
                         selectedFilter = selectedFilter,
 
                         onFilterChange = {
+
                             selectedFilter = it
                         },
 
                         savedIds = savedIds,
 
                         onBookmarkClick = {
+
                             toggleBookmark(it)
                         },
 
@@ -361,6 +460,24 @@ private fun MainAppContent(
 
                     CategoryScreen(
 
+                        feedState = categoryState.forQuery(
+                            selectedCategory,
+                            categorySearch
+                        ),
+
+                        searchQuery = categorySearch,
+
+                        onSearchChange = {
+
+                            categorySearch = it
+                        },
+
+                        onRefresh = categoryFeed::refresh,
+
+                        onLoadMore = categoryFeed::loadMore,
+
+                        onRetry = categoryFeed::retry,
+
                         category = selectedCategory,
 
                         savedIds = savedIds,
@@ -389,7 +506,7 @@ private fun MainAppContent(
                     )
                 }
 
-                // SJ ACADEMY SCREEN
+                // SJ ACADEMY
 
                 AppScreen.Academy -> {
 
@@ -409,13 +526,14 @@ private fun MainAppContent(
                     )
                 }
 
-                // SAVED UPDATES SCREEN
+                // SAVED UPDATES
 
                 AppScreen.Saved -> {
 
                     SavedScreen(
 
-                        savedIds = savedIds,
+                        savedUpdates =
+                            savedPosts.values.toList(),
 
                         onBookmarkClick = {
 
@@ -434,7 +552,7 @@ private fun MainAppContent(
                     )
                 }
 
-                // COMMUNITY SCREEN
+                // COMMUNITY
 
                 AppScreen.Community -> {
 
@@ -454,7 +572,7 @@ private fun MainAppContent(
                     )
                 }
 
-                // NOTIFICATIONS SCREEN
+                // NOTIFICATIONS
 
                 AppScreen.Notifications -> {
 
@@ -474,7 +592,7 @@ private fun MainAppContent(
                     )
                 }
 
-                // PROFILE SCREEN
+                // PROFILE
 
                 AppScreen.Profile -> {
 
@@ -489,20 +607,25 @@ private fun MainAppContent(
                     )
                 }
 
-                // UPDATE DETAILS SCREEN
+                // LIVE WORDPRESS POST DETAILS
 
                 AppScreen.UpdateDetails -> {
 
-                    SectionPlaceholder(
+                    PostDetailsScreen(
 
-                        title = selectedUpdate?.category
-                            ?: "Update Details",
+                        update = selectedUpdate,
 
-                        description = selectedUpdate?.title
-                            ?: "Update unavailable.",
+                        isSaved = selectedUpdate?.let {
+                            it.id in savedIds
+                        } ?: false,
 
-                        icon = selectedUpdate?.icon
-                            ?: SJIcon.Book,
+                        onBookmarkClick = {
+
+                            selectedUpdate?.let {
+
+                                toggleBookmark(it.id)
+                            }
+                        },
 
                         onBack = {
 
@@ -642,11 +765,8 @@ private fun SectionHeader(
 
         Text(
             text = title,
-
             fontSize = 20.sp,
-
             fontWeight = FontWeight.Bold,
-
             color = BrandColors.Black
         )
     }
@@ -682,13 +802,16 @@ private fun SectionPlaceholder(
         ) {
 
             Column(
+
                 modifier = Modifier.padding(24.dp),
 
                 horizontalAlignment =
                     Alignment.CenterHorizontally
+
             ) {
 
                 JournalIcon(
+
                     icon = icon,
 
                     color = BrandColors.GoldText,
@@ -696,11 +819,10 @@ private fun SectionPlaceholder(
                     size = 64.dp
                 )
 
-                Spacer(
-                    modifier = Modifier.height(20.dp)
-                )
+                Spacer(Modifier.height(20.dp))
 
                 Text(
+
                     text = title,
 
                     fontSize = 24.sp,
@@ -710,11 +832,10 @@ private fun SectionPlaceholder(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(
-                    modifier = Modifier.height(10.dp)
-                )
+                Spacer(Modifier.height(10.dp))
 
                 Text(
+
                     text = description,
 
                     color = BrandColors.Gray,
@@ -730,16 +851,11 @@ private fun SectionPlaceholder(
 
 @Composable
 private fun SavedScreen(
-    savedIds: Set<Int>,
+    savedUpdates: List<JournalUpdate>,
     onBookmarkClick: (Int) -> Unit,
     onUpdateClick: (JournalUpdate) -> Unit,
     onBack: () -> Unit
 ) {
-
-    val savedUpdates = sampleUpdates.filter {
-
-        it.id in savedIds
-    }
 
     Column(
         modifier = Modifier
@@ -749,7 +865,6 @@ private fun SavedScreen(
 
         SectionHeader(
             title = "Saved Updates",
-
             onBack = onBack
         )
 
@@ -764,6 +879,7 @@ private fun SavedScreen(
             ) {
 
                 Column(
+
                     horizontalAlignment =
                         Alignment.CenterHorizontally,
 
@@ -771,6 +887,7 @@ private fun SavedScreen(
                 ) {
 
                     JournalIcon(
+
                         icon = SJIcon.Bookmark,
 
                         color = BrandColors.Gray,
@@ -778,11 +895,10 @@ private fun SavedScreen(
                         size = 56.dp
                     )
 
-                    Spacer(
-                        modifier = Modifier.height(16.dp)
-                    )
+                    Spacer(Modifier.height(16.dp))
 
                     Text(
+
                         text = "No saved updates",
 
                         fontSize = 20.sp,
@@ -792,11 +908,10 @@ private fun SavedScreen(
                         color = BrandColors.Black
                     )
 
-                    Spacer(
-                        modifier = Modifier.height(8.dp)
-                    )
+                    Spacer(Modifier.height(8.dp))
 
                     Text(
+
                         text =
                             "Bookmark updates to find them here.",
 
@@ -810,6 +925,7 @@ private fun SavedScreen(
         } else {
 
             LazyColumn(
+
                 modifier = Modifier
                     .fillMaxSize()
                     .weight(1f),
@@ -821,6 +937,7 @@ private fun SavedScreen(
             ) {
 
                 items(
+
                     items = savedUpdates,
 
                     key = { update -> update.id }

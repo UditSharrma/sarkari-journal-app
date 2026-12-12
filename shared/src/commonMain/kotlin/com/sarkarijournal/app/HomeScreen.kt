@@ -1,3 +1,4 @@
+
 package com.sarkarijournal.app
 
 import androidx.compose.foundation.background
@@ -6,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -30,27 +30,12 @@ fun HomeScreen(
     onAcademyClick: () -> Unit,
     onNotificationClick: () -> Unit,
     onProfileClick: () -> Unit,
-    onUpdateClick: (JournalUpdate) -> Unit
+    onUpdateClick: (JournalUpdate) -> Unit,
+    feedState: JournalUiState,
+    onRefresh: () -> Unit,
+    onLoadMore: () -> Unit,
+    onRetry: () -> Unit
 ) {
-
-    val filteredUpdates = sampleUpdates.filter { update ->
-
-        val matchesCategory =
-            selectedFilter == "All Updates" ||
-                    update.category == selectedFilter
-
-        val matchesSearch =
-            update.title.contains(
-                searchQuery,
-                ignoreCase = true
-            ) ||
-                    update.category.contains(
-                        searchQuery,
-                        ignoreCase = true
-                    )
-
-        matchesCategory && matchesSearch
-    }
 
     Column(
         modifier = Modifier
@@ -123,39 +108,15 @@ fun HomeScreen(
                 )
             }
 
-            if (filteredUpdates.isEmpty()) {
-
-                item {
-
-                    Text(
-                        text = "No updates found.",
-                        color = BrandColors.Gray,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp)
-                    )
-                }
-
-            } else {
-
-                items(
-                    items = filteredUpdates,
-                    key = { update -> update.id }
-                ) { update ->
-
-                    UpdateCard(
-                        update = update,
-                        isSaved = update.id in savedIds,
-                        onBookmarkClick = {
-                            onBookmarkClick(update.id)
-                        },
-                        onClick = {
-                            onUpdateClick(update)
-                        }
-                    )
-                }
-            }
+            journalFeed(
+                state = feedState,
+                savedIds = savedIds,
+                onBookmarkClick = onBookmarkClick,
+                onUpdateClick = onUpdateClick,
+                onRefresh = onRefresh,
+                onLoadMore = onLoadMore,
+                onRetry = onRetry
+            )
         }
     }
 }
@@ -198,9 +159,7 @@ private fun HomeHeader(
                 )
             }
 
-            Spacer(
-                modifier = Modifier.width(10.dp)
-            )
+            Spacer(Modifier.width(10.dp))
 
             Column(
                 modifier = Modifier.weight(1f)
@@ -224,26 +183,18 @@ private fun HomeHeader(
                 onClick = onNotificationClick,
                 modifier = Modifier.size(40.dp)
             ) {
-
-                JournalIcon(
-                    icon = SJIcon.Notification
-                )
+                JournalIcon(SJIcon.Notification)
             }
 
             IconButton(
                 onClick = onProfileClick,
                 modifier = Modifier.size(40.dp)
             ) {
-
-                JournalIcon(
-                    icon = SJIcon.Profile
-                )
+                JournalIcon(SJIcon.Profile)
             }
         }
 
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
+        Spacer(Modifier.height(16.dp))
 
         TextField(
             value = searchQuery,
@@ -251,23 +202,18 @@ private fun HomeHeader(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
-
             placeholder = {
-
                 Text(
                     text = "Search jobs, results and more",
                     fontSize = 13.sp
                 )
             },
-
             leadingIcon = {
-
                 JournalIcon(
                     icon = SJIcon.Search,
                     color = BrandColors.Gray
                 )
             },
-
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = BrandColors.White,
                 unfocusedContainerColor = BrandColors.White,
@@ -290,9 +236,7 @@ private fun WelcomeSection() {
             color = BrandColors.Black
         )
 
-        Spacer(
-            modifier = Modifier.height(5.dp)
-        )
+        Spacer(Modifier.height(5.dp))
 
         Text(
             text = "Your destination for government job updates.",
@@ -331,9 +275,7 @@ private fun AcademyBanner(
                     color = BrandColors.Yellow
                 )
 
-                Spacer(
-                    modifier = Modifier.height(6.dp)
-                )
+                Spacer(Modifier.height(6.dp))
 
                 Text(
                     text = "Learn smarter. Prepare better.",
@@ -341,9 +283,7 @@ private fun AcademyBanner(
                     color = BrandColors.White
                 )
 
-                Spacer(
-                    modifier = Modifier.height(14.dp)
-                )
+                Spacer(Modifier.height(14.dp))
 
                 Button(
                     onClick = onClick,
@@ -385,9 +325,7 @@ private fun CategorySection(
             color = BrandColors.Black
         )
 
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
+        Spacer(Modifier.height(12.dp))
 
         homeCategories.chunked(3).forEach { categories ->
 
@@ -408,9 +346,7 @@ private fun CategorySection(
                 }
             }
 
-            Spacer(
-                modifier = Modifier.height(10.dp)
-            )
+            Spacer(Modifier.height(10.dp))
         }
     }
 }
@@ -456,9 +392,7 @@ private fun CategoryCard(
             )
         }
 
-        Spacer(
-            modifier = Modifier.height(8.dp)
-        )
+        Spacer(Modifier.height(8.dp))
 
         Text(
             text = category.title,
@@ -572,9 +506,7 @@ fun UpdateCard(
                 )
             }
 
-            Spacer(
-                modifier = Modifier.width(12.dp)
-            )
+            Spacer(Modifier.width(12.dp))
 
             Column(
                 modifier = Modifier.weight(1f)
@@ -587,9 +519,7 @@ fun UpdateCard(
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(
-                    modifier = Modifier.height(5.dp)
-                )
+                Spacer(Modifier.height(5.dp))
 
                 Text(
                     text = update.title,

@@ -15,7 +15,6 @@ object BrandColors {
     val LightYellow = Color(0xFFFFF5BF)
     val GoldText = Color(0xFF806600)
 }
-
 private val JournalColorScheme = lightColorScheme(
     primary = BrandColors.Yellow,
     onPrimary = BrandColors.Black,
@@ -27,7 +26,6 @@ private val JournalColorScheme = lightColorScheme(
     onSurface = BrandColors.Black,
     outline = BrandColors.Border
 )
-
 @Composable
 fun SarkariJournalTheme(
     content: @Composable () -> Unit
